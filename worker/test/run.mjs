@@ -23,6 +23,7 @@ for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + '/api/health')).ok)
 try {
   console.log('Santé et sécurité de base');
   let r = await call('/api/health'); ok(r.status === 200 && r.json.ai === true, 'health OK, IA configurée');
+  ok(r.json.parentOpen === false, 'avec PARENT_PASSWORD : mot de passe exigé');
   r = await call('/api/parent/overview'); ok(r.status === 401, 'espace parent refusé sans jeton');
   r = await call('/api/sessions', { method: 'POST', body: {} }); ok(r.status === 401, 'envoi de séance refusé sans jeton');
   r = await call('/api/chapters'); ok(r.status === 401, 'catalogue serveur refusé sans jeton');

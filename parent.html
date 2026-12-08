@@ -34,7 +34,7 @@ const MODE={training:'Entraînement',evaluation:'Évaluation',remediation:'Révi
 async function api(path,opts={}){
   const r=await fetch(API+path,{...opts,headers:{'content-type':'application/json',...(ls.get()?{authorization:'Bearer '+ls.get()}:{})}});
   let j=null;try{j=await r.json()}catch{}
-  if(!r.ok){const e=new Error((j&&j.error)||'Erreur '+r.status);e.status=r.status;if(r.status===401&&ls.get()){ls.del();login('Session expirée : reconnecte-toi.')}throw e}
+  if(!r.ok){const e=new Error((j&&j.error)||'Erreur '+r.status);e.status=r.status;if(r.status===401&&ls.get()){ls.del();autoLogin()}throw e}
   return j;
 }
 const toast=(msg)=>{const t=h('div',{class:'card',style:'position:fixed;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;z-index:9;box-shadow:0 8px 30px #0003'},msg);document.body.append(t);setTimeout(()=>t.remove(),3500)};
@@ -264,9 +264,11 @@ function settingsView(){
   return [h('div',{class:'card'},h('h2',{},'Connexion IA'),
     h('p',{class:'muted'},'Teste que la clé enregistrée sur le serveur fonctionne et affiche les modèles disponibles. La clé n’est jamais visible ici.'),
     h('button',{class:'btn sec',onclick:async e=>{e.target.disabled=true;out.replaceChildren(h('p',{class:'muted'},'Test en cours…'));try{const r=await api('/api/parent/ai/models');out.replaceChildren(h('p',{},'✓ L’IA répond ('+(r.provider||'')+'). Modèle utilisé : ',h('strong',{},r.current),r.vision?' · photos : ':'',r.vision?h('strong',{},r.vision):''),h('p',{class:'muted'},'Disponibles : ',r.models.slice(0,12).join(', '),r.models.length>12?'…':''),r.models.includes(r.current)&&(!r.vision||r.models.includes(r.vision))?'':h('div',{class:'warn-box'},'Le modèle configuré n’est pas dans cette liste : le serveur en choisira un autre automatiquement à la prochaine génération.'))}catch(err){out.replaceChildren(h('p',{class:'err'},err.message))}finally{e.target.disabled=false}}},'Tester l’IA'),out),
-  h('div',{class:'card'},h('h2',{},'Confidentialité'),h('p',{class:'muted'},'Les résultats des enfants sont stockés sur ton compte Cloudflare (base D1), jamais dans le dépôt GitHub public. Seuls le prénom, les réponses et les scores sont conservés. Supprimer un profil efface tout son historique. Les textes et photos envoyés à l’IA sont transmis à Google ; aucun résultat d’enfant n’est jamais envoyé à l’IA.')),
+  h('div',{class:'card'},h('h2',{},'Confidentialité'),h('p',{class:'muted'},'Les résultats des enfants sont stockés sur ton compte Cloudflare (base D1), jamais dans le dépôt GitHub public. Seuls le prénom, les réponses et les scores sont conservés. Supprimer un profil efface tout son historique. Les textes et photos envoyés à l’IA sont transmis au service d’IA (Groq) ; aucun résultat d’enfant n’est jamais envoyé à l’IA.')),
   h('div',{class:'card'},h('button',{class:'btn out',onclick:()=>{ls.del();login()}},'Se déconnecter'))];
 }
 
-if(ls.get())start();else login();
+// Sans mot de passe côté serveur (PARENT_PASSWORD absent) : connexion automatique.
+async function autoLogin(){try{const hl=await api('/api/health');if(hl&&hl.parentOpen){const r=await api('/api/parent/login',{method:'POST',body:'{}'});ls.set(r.token);return start()}}catch{}login()}
+if(ls.get())start();else autoLogin();
 </script></body></html>

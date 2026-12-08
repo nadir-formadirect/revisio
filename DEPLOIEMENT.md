@@ -40,4 +40,7 @@ La clé peut aussi être ajoutée sans ligne de commande : tableau de bord Cloud
 Les conditions Gemini API (en vigueur au 23/03/2026) interdisent les services « dirigés vers des moins de 18 ans ou susceptibles d'être utilisés par eux » et imposent le palier **payant** pour des utilisateurs de l'EEE. Elles indiquent aussi que le palier gratuit sert à améliorer les produits Google. Ici, l'IA n'est appelée que depuis l'espace parent, mais la clause vise le service dans son ensemble : **prototype uniquement**. Pour un usage durable, changer de fournisseur ou passer au palier payant (ajouter une fonction dans `PROVIDERS` de `worker/src/ai.js`).
 
 ## Tests
-`cd worker && npm test` (API, 89 vérifications, Gemini et Groq simulés).
+`cd worker && npm test` (API, 93 vérifications, Gemini et Groq simulés).
+
+## Espace parent sans mot de passe (choix possible)
+Si le secret `PARENT_PASSWORD` est absent dans Cloudflare, l'espace parent s'ouvre sans mot de passe. **Attention : toute personne qui connaît l'adresse voit alors les prénoms, notes et réponses des enfants et peut supprimer les profils.** Pour remettre le mot de passe : ajouter de nouveau le secret `PARENT_PASSWORD` (12 caractères minimum).

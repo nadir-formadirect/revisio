@@ -3,7 +3,7 @@ import { startMockGroq } from './mock-groq.mjs';
 import { validateChapter } from '../src/validate.js';
 
 const BASE = 'http://127.0.0.1:8789';
-const VARS = Object.entries({ AI_PROVIDER: 'groq', GROQ_API_KEY: 'groq-key-SECRET-ne-doit-jamais-sortir', GROQ_BASE_URL: 'http://127.0.0.1:8798', PARENT_PASSWORD: 'motdepasse-parent-test', SESSION_SECRET: 'secret-de-session-de-test-assez-long-0123456789', AI_DAILY_LIMIT: '20' }).flatMap(([k, v]) => ['--var', `${k}:${v}`]);
+const VARS = Object.entries({ AI_PROVIDER: 'groq', GROQ_API_KEY: 'groq-key-SECRET-ne-doit-jamais-sortir', GROQ_BASE_URL: 'http://127.0.0.1:8798', SESSION_SECRET: 'secret-de-session-de-test-assez-long-0123456789', AI_DAILY_LIMIT: '20' }).flatMap(([k, v]) => ['--var', `${k}:${v}`]);
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) { pass++; console.log('  ✓', msg); } else { fail++; console.log('  ✗ ÉCHEC :', msg); } };
 const call = async (path, { method = 'GET', body, token } = {}) => {
@@ -19,6 +19,9 @@ for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + '/api/health')).ok)
 try {
   console.log('Fournisseur Groq (simulé)');
   let r = await call('/api/health'); ok(r.json?.ai === true && r.json.provider === 'groq', 'santé : fournisseur groq, clé présente');
+  ok(r.json.parentOpen === true, 'sans PARENT_PASSWORD : espace parent signalé ouvert');
+  r = await call('/api/parent/login', { method: 'POST', body: {} }); ok(r.status === 200 && r.json.open === true && r.json.token, 'sans PARENT_PASSWORD : connexion parent sans mot de passe');
+  r = await call('/api/parent/overview', { token: r.json.token }); ok(r.status === 200, 'sans PARENT_PASSWORD : espace parent accessible');
   const P = (await call('/api/parent/login', { method: 'POST', body: { password: 'motdepasse-parent-test' } })).json.token;
   const course = 'La cellule est l’unité de base du vivant. Elle possède une membrane, un cytoplasme et un noyau.';
   const img = { mime: 'image/jpeg', data: 'QUJD' };

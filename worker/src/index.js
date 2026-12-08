@@ -244,11 +244,14 @@ async function route(req, env, url) {
   const method = req.method;
   let m;
 
-  if (path === '/api/health' && method === 'GET') return json({ ok: true, ai: providerReady(env), provider: currentProvider(env) });
+  if (path === '/api/health' && method === 'GET') return json({ ok: true, ai: providerReady(env), provider: currentProvider(env), parentOpen: !env.PARENT_PASSWORD });
 
   if (path === '/api/parent/login' && method === 'POST') {
     requireSecrets(env);
-    if (!env.PARENT_PASSWORD || env.PARENT_PASSWORD.length < 12) throw new HttpError(500, 'Serveur mal configuré : PARENT_PASSWORD (≥ 12 caractères) manquant.');
+    // Espace parent SANS mot de passe : choix du parent quand le secret PARENT_PASSWORD est absent.
+    // Le remettre dans Cloudflare réactive automatiquement le mot de passe.
+    if (!env.PARENT_PASSWORD) return json({ token: await signToken(env, { r: 'parent', e: Math.floor(Date.now() / 1000) + PARENT_TTL }), open: true });
+    if (env.PARENT_PASSWORD.length < 12) throw new HttpError(500, 'Serveur mal configuré : PARENT_PASSWORD (≥ 12 caractères) manquant.');
     const key = `plogin:${clientIp(req)}`;
     if (await tooManyFailures(env, key, 8, 900)) throw new HttpError(429, 'Trop de tentatives. Réessaie dans 15 minutes.');
     const b = await readBody(req, 5_000);
